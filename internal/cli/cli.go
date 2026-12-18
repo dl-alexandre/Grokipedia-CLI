@@ -16,8 +16,8 @@ import (
 	"github.com/dl-alexandre/Grokipedia-CLI/internal/api"
 	"github.com/dl-alexandre/Grokipedia-CLI/internal/cache"
 	"github.com/dl-alexandre/Grokipedia-CLI/internal/config"
-	fleetcmd "github.com/dl-alexandre/Grokipedia-CLI/internal/fleetcmd"
 	"github.com/dl-alexandre/Grokipedia-CLI/internal/formatter"
+	fleetcmd "github.com/dl-alexandre/cli-tools/command"
 	"github.com/mattn/go-isatty"
 	"github.com/rodaine/table"
 )
