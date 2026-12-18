@@ -16,6 +16,7 @@ import (
 	"github.com/dl-alexandre/Grokipedia-CLI/internal/api"
 	"github.com/dl-alexandre/Grokipedia-CLI/internal/cache"
 	"github.com/dl-alexandre/Grokipedia-CLI/internal/config"
+	fleetcmd "github.com/dl-alexandre/Grokipedia-CLI/internal/fleetcmd"
 	"github.com/dl-alexandre/Grokipedia-CLI/internal/formatter"
 	"github.com/mattn/go-isatty"
 	"github.com/rodaine/table"
@@ -25,30 +26,34 @@ import (
 type CLI struct {
 	Globals
 
-	Search       SearchCmd      `cmd:"" help:"Search for pages in Grokipedia"`
-	Page         PageCmd        `cmd:"" help:"Retrieve a page by slug"`
-	Links        LinksCmd       `cmd:"" help:"List links from a page"`
-	Edits        EditsCmd       `cmd:"" help:"List edit requests"`
-	EditsBySlug  EditsBySlugCmd `cmd:"" name:"edits-by-slug" help:"List edit requests for a page"`
-	Typeahead    TypeaheadCmd   `cmd:"" help:"Typeahead search for page titles"`
-	Constants    ConstantsCmd   `cmd:"" help:"List API constants and enums"`
-	Suggest      SuggestCmd     `cmd:"" help:"Suggest a new article"`
-	Edit         EditCmd        `cmd:"" help:"Suggest an edit to an existing article"`
-	List         ListCmd        `cmd:"" help:"List pages (browse / discover)"`
-	Stats        StatsCmd       `cmd:"" help:"Show global Grokipedia statistics"`
-	Preview      PreviewCmd     `cmd:"" help:"Lightweight page preview"`
-	TTS          TTSCmd         `cmd:"" help:"List text-to-speech sections for an article"`
-	Random       RandomCmd      `cmd:"" help:"Show a random page"`
-	Doctor       DoctorCmd      `cmd:"" help:"Run diagnostics (API, cache, config). Try 'grokipedia doctor -v' for details"`
-	Completion   CompletionCmd  `cmd:"" help:"Generate shell completion script"`
-	Version      VersionCmd     `cmd:"" help:"Show version information"`
-	CheckUpdates UpdateCheckCmd `cmd:"" name:"check-updates" help:"Check for available updates"`
+	Search       SearchCmd         `cmd:"" help:"Search for pages in Grokipedia"`
+	Page         PageCmd           `cmd:"" help:"Retrieve a page by slug"`
+	Links        LinksCmd          `cmd:"" help:"List links from a page"`
+	Edits        EditsCmd          `cmd:"" help:"List edit requests"`
+	EditsBySlug  EditsBySlugCmd    `cmd:"" name:"edits-by-slug" help:"List edit requests for a page"`
+	Typeahead    TypeaheadCmd      `cmd:"" help:"Typeahead search for page titles"`
+	Constants    ConstantsCmd      `cmd:"" help:"List API constants and enums"`
+	Suggest      SuggestCmd        `cmd:"" help:"Suggest a new article"`
+	Edit         EditCmd           `cmd:"" help:"Suggest an edit to an existing article"`
+	Track        TrackArticleCmd   `cmd:"" help:"Fetch and save a local article snapshot"`
+	History      ArticleHistoryCmd `cmd:"" help:"List saved local article snapshots"`
+	Changes      ArticleChangesCmd `cmd:"" help:"Compare the latest local article snapshots"`
+	Export       ArticleExportCmd  `cmd:"" help:"Export a saved article snapshot without network access"`
+	List         ListCmd           `cmd:"" help:"List pages (browse / discover)"`
+	Stats        StatsCmd          `cmd:"" help:"Show global Grokipedia statistics"`
+	Preview      PreviewCmd        `cmd:"" help:"Lightweight page preview"`
+	TTS          TTSCmd            `cmd:"" help:"List text-to-speech sections for an article"`
+	Random       RandomCmd         `cmd:"" help:"Show a random page"`
+	Doctor       DoctorCmd         `cmd:"" help:"Run diagnostics (API, cache, config). Try 'grokipedia doctor -v' for details"`
+	Completion   CompletionCmd     `cmd:"" help:"Generate shell completion script"`
+	Version      VersionCmd        `cmd:"" help:"Show version information"`
+	CheckUpdates UpdateCheckCmd    `cmd:"" name:"check-updates" help:"Check for available updates"`
 }
 
 // Globals contains global flags available to all commands
 type Globals struct {
 	ConfigFile string `help:"Config file (default is ~/.grokipedia/config.yml)" short:"c" env:"GROKIPEDIA_CONFIG"`
-	APIURL     string `help:"API base URL" env:"GROKIPEDIA_API_URL"`
+	APIURL     string `name:"api-url" aliases:"apiurl" help:"API base URL" env:"GROKIPEDIA_API_URL"`
 	Timeout    int    `help:"Request timeout in seconds" env:"GROKIPEDIA_TIMEOUT"`
 	NoCache    bool   `help:"Disable caching" env:"GROKIPEDIA_NO_CACHE"`
 	CacheDir   string `help:"Cache directory" env:"GROKIPEDIA_CACHE_DIR"`
@@ -58,9 +63,10 @@ type Globals struct {
 	Color      string `help:"Color mode: auto, always, never" default:"auto" env:"GROKIPEDIA_COLOR"`
 
 	// Runtime dependencies (initialized by AfterApply)
-	appConfig *config.Config
-	appCache  *cache.Cache
-	appClient *api.Client
+	appConfig         *config.Config
+	appCache          *cache.Cache
+	appClient         *api.Client
+	articleHistoryDir string `kong:"-"`
 }
 
 func (g *Globals) AfterApply() error {
@@ -1317,9 +1323,8 @@ type CompletionCmd struct {
 	Shell string `arg:"" help:"Shell: bash, zsh, fish, powershell"`
 }
 
-func (c *CompletionCmd) Run() error {
-	fmt.Printf("# %s completion for grokipedia\n", c.Shell)
-	return nil
+func (c *CompletionCmd) Run(ctx *kong.Context) error {
+	return fleetcmd.Complete(ctx, c.Shell)
 }
 
 // VersionCmd is kept as a command so the version is available without making

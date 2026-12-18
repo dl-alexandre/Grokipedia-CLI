@@ -118,7 +118,7 @@ The current client handles the live API shapes and older compatible deployments 
 - Edit-history results use the current `userId`, `createdAt`, and review fields.
 - Article and edit submissions use the current description/evidence payload fields.
 
-Grokipedia does not currently expose the old `/api/constants` endpoint, and the global edit feed can be unavailable; use `edits-by-slug` for per-article history. The CLI reports these cases clearly instead of treating the web preview as a CLI feature.
+Grokipedia does not currently expose the old `/api/constants` endpoint, and the global edit feed can be unavailable; use `edits-by-slug` for API edit-request history. The `track`, `history`, and `changes` commands below keep a separate local record of article content snapshots.
 
 ## Commands
 
@@ -200,6 +200,37 @@ Flags:
   --offset int     Pagination offset (default 0)
   --format string  Output format: table, json (default "table")
 ```
+
+### Track article changes
+
+`track` fetches the article content and records a local snapshot. Repeating the
+command with unchanged article content does not add a duplicate snapshot.
+
+```bash
+grokipedia track Python_programming_language
+grokipedia history Python_programming_language
+grokipedia changes Python_programming_language
+grokipedia changes Python_programming_language --format json
+```
+
+`changes` compares the latest two snapshots and reports added/removed line
+counts and content hashes. It does not produce a full unified diff. Snapshot
+files are stored under `~/.grokipedia/article-history` by default.
+
+### Offline article export
+
+`export` reads the latest saved snapshot only and does not make an API request.
+Run `track` once before exporting an article.
+
+```bash
+grokipedia export Python_programming_language --format markdown --output python.md
+grokipedia export Python_programming_language --format html --output python.html
+grokipedia export Python_programming_language --format json
+```
+
+Supported formats are `markdown`, `html`, and `json`. If `--output` is omitted,
+the export is written to stdout. Snapshot and export files are written with
+owner-only permissions.
 
 ### links
 
@@ -367,9 +398,14 @@ make build-all
 # Run tests
 make test
 
+# Or run package tests with bounded parallelism
+go test -p 2 ./...
+
 # Run linter
 make lint
 ```
+
+Article history tests use temporary directories and local HTTP fixtures; they do not access the live API.
 
 ### Project Structure
 
@@ -381,6 +417,7 @@ grokipedia-cli/
 ├── internal/
 │   ├── api/               # HTTP client and models
 │   ├── app/               # Shared application bootstrap
+│   ├── article/           # Local article snapshots and offline exports
 │   ├── cache/             # File caching
 │   ├── cli/               # Active Kong command implementation
 │   ├── config/            # Configuration management
