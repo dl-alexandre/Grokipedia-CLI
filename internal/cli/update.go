@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"time"
 
-	fleetcmd "github.com/dl-alexandre/Grokipedia-CLI/internal/fleetcmd"
+	fleetcmd "github.com/dl-alexandre/cli-tools/command"
 	"github.com/dl-alexandre/cli-tools/update"
 	"github.com/dl-alexandre/cli-tools/version"
 )

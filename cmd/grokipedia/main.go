@@ -3,7 +3,7 @@ package main
 import (
 	"github.com/dl-alexandre/Grokipedia-CLI/internal/app"
 	"github.com/dl-alexandre/Grokipedia-CLI/internal/cli"
-	fleetcmd "github.com/dl-alexandre/Grokipedia-CLI/internal/fleetcmd"
+	fleetcmd "github.com/dl-alexandre/cli-tools/command"
 )
 
 var (
