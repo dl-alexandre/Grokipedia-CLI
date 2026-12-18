@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	fleetcmd "github.com/dl-alexandre/Grokipedia-CLI/internal/fleetcmd"
 	"os"
 	"runtime/debug"
 	"time"
@@ -20,7 +21,7 @@ func Run(linkedVersion, linkedCommit, linkedBuildTime string) {
 	cliver.BinaryName = "grokipedia"
 
 	var commandLine cli.CLI
-	ctx := kong.Parse(&commandLine,
+	ctx := fleetcmd.Parse(&commandLine,
 		kong.Name("grokipedia"),
 		kong.Description("Unofficial CLI for the Grokipedia API"),
 		kong.UsageOnError(),
@@ -40,7 +41,7 @@ func Run(linkedVersion, linkedCommit, linkedBuildTime string) {
 	}()
 
 	if err := ctx.Run(&commandLine.Globals); err != nil {
-		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		fleetcmd.Report(err, fleetcmd.MachineOutput(os.Args[1:], true))
 		os.Exit(1)
 	}
 }
@@ -59,3 +60,6 @@ func resolveVersion(linkedVersion string) string {
 
 	return linkedVersion
 }
+
+// ResolveVersion provides the same build version for offline discovery.
+func ResolveVersion(linked string) string { return resolveVersion(linked) }

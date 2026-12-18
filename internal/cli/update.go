@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"time"
 
+	fleetcmd "github.com/dl-alexandre/Grokipedia-CLI/internal/fleetcmd"
 	"github.com/dl-alexandre/cli-tools/update"
 	"github.com/dl-alexandre/cli-tools/version"
 )
@@ -38,6 +39,10 @@ func (c *UpdateCheckCmd) Run(globals *Globals) error {
 // AutoUpdateCheck performs a background update check for use at startup.
 // Notifications go to stderr so machine-readable command output remains valid.
 func AutoUpdateCheck() {
+	if !fleetcmd.AllowNotice() {
+		return
+	}
+
 	binaryName := version.BinaryName
 	if binaryName == "" {
 		binaryName = "grokipedia"
