@@ -229,7 +229,15 @@ func (s *Store) withSlugLock(slug string, fn func(string) error) error {
 }
 
 func readHistory(path string) ([]Snapshot, error) {
-	data, err := os.ReadFile(path)
+	root, err := os.OpenRoot(filepath.Dir(path))
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("open article history directory: %w", err)
+	}
+	defer func() { _ = root.Close() }()
+	data, err := root.ReadFile(filepath.Base(path))
 	if err != nil {
 		if os.IsNotExist(err) {
 			return nil, nil

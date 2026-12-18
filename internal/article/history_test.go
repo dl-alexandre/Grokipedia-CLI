@@ -2,8 +2,10 @@ package article
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -70,7 +72,7 @@ func TestRecordRequiresSlug(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := store.Record(api.PageData{Title: "missing slug"}); err != ErrInvalidSlug {
+	if _, _, err := store.Record(api.PageData{Title: "missing slug"}); !errors.Is(err, ErrInvalidSlug) {
 		t.Fatalf("Record() error = %v, want ErrInvalidSlug", err)
 	}
 }
@@ -119,7 +121,7 @@ func TestOfflineExportFormatsAndEscapesHTML(t *testing.T) {
 	if exported.ContentHash == "" || exported.Page.Title != page.Title {
 		t.Fatalf("JSON export is missing snapshot data: %#v", exported)
 	}
-	if _, err := store.Export(page.Slug, "pdf"); err != ErrUnsupportedFormat {
+	if _, err := store.Export(page.Slug, "pdf"); !errors.Is(err, ErrUnsupportedFormat) {
 		t.Fatalf("unsupported format error = %v, want ErrUnsupportedFormat", err)
 	}
 }
@@ -149,7 +151,7 @@ func TestExportToFileUsesLocalSnapshot(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info.Mode().Perm() != 0600 {
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0600 {
 		t.Fatalf("export permissions = %o, want 600", info.Mode().Perm())
 	}
 }
